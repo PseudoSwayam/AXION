@@ -1,0 +1,152 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --paper: #fbf8f2;
+  --canvas: #f3ece0;
+  --rule: #e4dacb;
+  --ink: #1a1714;
+  --ink2: #5c544a;
+  --ink3: #8f8578;
+}
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    color: var(--ink);
+    font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;
+    font-size: 14.5px;
+    line-height: 23px;
+    background: #ffffff;
+    background-image: linear-gradient(180deg, #ffffff 0%, #faf5ec 42%, #f3ece0 100%);
+    background-attachment: fixed;
+  }
+
+  ::selection {
+    background: #e8dcc4;
+    color: #1a1714;
+  }
+
+  :focus-visible {
+    outline: 1.5px solid #2f5d8a;
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+
+  button,
+  a,
+  input,
+  select {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+}
+
+@layer components {
+  .label {
+    @apply font-mono text-2xs uppercase tracking-[0.14em] text-ink3;
+  }
+
+  .card {
+    @apply rounded-[3px] border border-rule bg-paper;
+  }
+
+  .num {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: 'tnum' 1;
+  }
+
+  .kernel {
+    @apply rounded-[3px] border border-kernRule bg-kernel text-kernText;
+    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12.5px;
+    line-height: 20px;
+  }
+
+  .hairline {
+    @apply h-px w-full bg-rule;
+  }
+
+  .prose-tight p {
+    @apply text-ink2;
+  }
+}
+
+@layer utilities {
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .no-scrollbar {
+    scrollbar-width: none;
+  }
+}
+
+@keyframes trace-ring {
+  0% {
+    stroke-dashoffset: 0;
+    opacity: 0.15;
+  }
+  18% {
+    opacity: 0.9;
+  }
+  100% {
+    stroke-dashoffset: -620;
+    opacity: 0.2;
+  }
+}
+
+.trace-ring {
+  animation-name: trace-ring;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #d8cdba transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: #d8cdba;
+  border-radius: 8px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}

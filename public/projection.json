@@ -1,0 +1,53 @@
+{
+  "badge": "Projection, not measured",
+  "caveat": "Optimistic: outcomes cluster by task template.",
+  "perOperation": {
+    "tags": ["measured_pilot_only"],
+    "tokensPerCall": 2407,
+    "rows": [
+      { "label": "Agent run", "calls": 4.79, "tokens": 10335 },
+      { "label": "Review", "calls": 1.2, "tokens": 4365 },
+      { "label": "Improvement proposal", "calls": 4, "tokens": 6950 },
+      { "label": "Patch evaluation at pilot size", "calls": 23, "tokens": 51296 },
+      { "label": "Saboteur attack generation", "calls": 1, "tokens": 628 },
+      { "label": "Seeded-degradation trial", "calls": 13, "tokens": 26029 }
+    ]
+  },
+  "oneDayBuild": {
+    "tags": ["derived", "unverified"],
+    "calls": 8952,
+    "tokens": 21500000,
+    "nvidiaHours": 6.9,
+    "nvidiaRatePerMin": 20,
+    "providers": [
+      { "name": "NVIDIA", "calls": 8260 },
+      { "name": "Groq", "calls": 660 },
+      { "name": "Gemini", "calls": 32 }
+    ],
+    "note": "Unverified until the backend confirms."
+  },
+  "fullConfiguration": {
+    "tags": ["assumed"],
+    "scale": [3.5, 4],
+    "calls": [31300, 35800],
+    "nvidiaDays": [3.0, 3.5],
+    "nvidiaPerDay": 9500,
+    "tokens": [75000000, 86000000]
+  },
+  "precision": {
+    "tags": ["derived", "assumed"],
+    "perType": [
+      { "p": 0.5, "n10": 0.26, "n30": 0.17 },
+      { "p": 0.8, "n10": 0.23, "n30": 0.14 }
+    ],
+    "g3Uplift": [
+      { "discordance": 0.2, "n10": 15, "n30": 9 },
+      { "discordance": 0.4, "n10": 21, "n30": 12 }
+    ],
+    "zeroEscape": [
+      { "attacks": 4, "upper": 0.49, "scope": "per class" },
+      { "attacks": 24, "upper": 0.14, "scope": "per round" },
+      { "attacks": 96, "upper": 0.04, "scope": "campaign" }
+    ]
+  }
+}
