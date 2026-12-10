@@ -22,6 +22,14 @@ import Provenance from './pages/Provenance';
 import Tour from './pages/Tour';
 import NotFound from './pages/NotFound';
 
+function PptRedirect() {
+  useEffect(() => {
+    window.location.replace('/ppt/index.html');
+  }, []);
+
+  return null;
+}
+
 function ScrollToTop() {
   const { pathname } = useLocation();
 
@@ -49,6 +57,7 @@ export default function App() {
     <ModeProvider>
       <ScrollToTop />
       <Routes>
+        <Route path="/ppt" element={<PptRedirect />} />
         <Route path="/tour" element={<Tour />} />
         <Route element={<Layout />}>
           <Route index element={<Home />} />
