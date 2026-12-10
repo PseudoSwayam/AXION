@@ -79,15 +79,17 @@ export function Console({ open, onClose }: { open: boolean; onClose: () => void 
         break;
       }
       case 'verify': {
-        if (rest[0] !== 'chain' || !byId[arg]) {
+        const runId = rest[1];
+        const target = runId ? byId[runId] : undefined;
+        if (rest[0] !== 'chain' || !target) {
           say('usage: verify chain <run>', 'err');
           break;
         }
-        const report = await verifySpans(byId[arg].trace.spans);
+        const report = await verifySpans(target.trace.spans);
         say(
           report.status === 'verified'
-            ? `${arg}: ${report.checked} spans verified`
-            : `${arg}: ${report.status} at ${report.firstBroken ?? 'unknown'}`,
+            ? `${runId}: ${report.checked} spans verified`
+            : `${runId}: ${report.status} at ${report.firstBroken ?? 'unknown'}`,
           report.status === 'verified' ? 'out' : 'err',
         );
         break;

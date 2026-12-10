@@ -12,8 +12,6 @@ import { AlertTriangle, Check, RotateCcw } from 'lucide-react';
 import { Badge, Button, PageHeader, SectionTitle } from '../components/ui';
 import { SERIES, TOOLTIP_STYLE } from '../components/charts';
 import { useMonitoring, useResults } from '../data/hooks';
-import { LIVE_CONNECTED } from '../components/Layout';
-import { useMode } from '../state/mode';
 import { dateTime, seconds } from '../lib/format';
 import type { MonitoringPoint, MonitoringThreshold } from '../data/types';
 
@@ -108,7 +106,6 @@ function Panel({
 export default function Monitoring() {
   const { series, thresholds, rollbacks } = useMonitoring();
   const results = useResults();
-  const { mode } = useMode();
   const [stage, setStage] = useState<DrillStage>('idle');
   const [log, setLog] = useState<LogLine[]>([]);
   const timers = useRef<number[]>([]);
@@ -193,23 +190,16 @@ export default function Monitoring() {
         title="A bad ship is a temporary state."
         lede="Thresholds are checked against the certified config, not the last deploy. A breach restores the previous version automatically and records how long each step took."
         actions={
-          <div className="flex flex-col items-end gap-1">
-            <Button onClick={seed} variant="default" disabled={mode === 'live' && !LIVE_CONNECTED}>
-              <RotateCcw size={12} strokeWidth={1.7} aria-hidden />
-              {mode === 'live' ? 'Run live drill' : 'Replay recorded drill'}
-            </Button>
-            {mode === 'live' && !LIVE_CONNECTED && (
-              <span className="font-mono text-[9.5px] text-ink3">Live backend not connected</span>
-            )}
-          </div>
+          <Button onClick={seed} variant="default">
+            <RotateCcw size={12} strokeWidth={1.7} aria-hidden />
+            Replay recorded drill
+          </Button>
         }
       />
 
       {stage === 'idle' && (
         <div className="mb-4 rounded-[2px] border border-rule bg-paper px-3 py-2 text-[11.5px] text-ink3">
-          {mode === 'live'
-            ? 'Live mode reads the backend. Set VITE_AXION_API to connect it.'
-            : 'Replay plays the recorded E6 series and the rollback record. It makes no new data.'}
+          Replay plays the recorded E6 series and the rollback record. It makes no new data.
         </div>
       )}
 

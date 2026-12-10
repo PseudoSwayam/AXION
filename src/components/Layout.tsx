@@ -9,11 +9,6 @@ import { verifySpans } from '../lib/sha256';
 import { CommandPalette } from './CommandPalette';
 import { Console } from './Console';
 import { RunLedger } from './RunLedger';
-import { useMode } from '../state/mode';
-
-const LIVE_API = import.meta.env.VITE_AXION_API as string | undefined;
-
-export const LIVE_CONNECTED = Boolean(LIVE_API);
 
 function Wordmark() {
   return (
@@ -112,44 +107,6 @@ function MoreMenu() {
   );
 }
 
-function ModeToggle() {
-  const { mode, setMode } = useMode();
-  return (
-    <div className="flex flex-col items-end gap-1">
-      <div
-        role="group"
-        aria-label="Data view mode"
-        className="hidden items-center rounded-[3px] border border-rule bg-paper p-[2px] sm:flex"
-      >
-        {(['live', 'recorded'] as const).map((m) => {
-          const disabled = m === 'live' && !LIVE_CONNECTED;
-          return (
-            <button
-              key={m}
-              type="button"
-              aria-pressed={mode === m}
-              aria-disabled={disabled}
-              disabled={disabled}
-              title={disabled ? 'Live backend not connected' : undefined}
-              onClick={() => setMode(m)}
-              className={`rounded-[2px] px-2 py-[3px] font-mono text-[10px] uppercase tracking-[0.1em] transition-colors duration-150 ${
-                mode === m ? 'bg-ink text-[#FBF8F2]' : disabled ? 'text-ink3/60' : 'text-ink2 hover:text-ink'
-              }`}
-            >
-              {m === 'live' ? 'Live' : 'Recorded run'}
-            </button>
-          );
-        })}
-      </div>
-      {!LIVE_CONNECTED && (
-        <span className="hidden font-mono text-[8.5px] uppercase tracking-[0.1em] text-ink3 xl:inline">
-          Live backend not connected
-        </span>
-      )}
-    </div>
-  );
-}
-
 const SPAN_TOTAL_MIN = 0;
 
 export function Layout() {
@@ -216,7 +173,6 @@ export function Layout() {
           <Wordmark />
           <div className="ml-auto flex items-center gap-2.5">
             <ProvenanceChip />
-            <ModeToggle />
             <button
               type="button"
               onClick={() => setPaletteOpen(true)}

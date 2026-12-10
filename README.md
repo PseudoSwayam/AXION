@@ -56,13 +56,11 @@ Manifest values (commit, freeze, call-log hash, consumed calls) come from the
 manifest dataset. The top-bar chip labels the fields COMMIT and FREEZE, and each
 copies on click.
 
-## Modes and console
+## Console
 
-- **Recorded run** reads the datasets above.
-- **Live** needs `VITE_AXION_API`. Without it, the toggle is disabled and the
-  header says `Live backend not connected`.
-- The monitoring drill in Recorded mode replays the loaded E6 series and rollback
-  record. It makes no new data.
+- The header has no live/recorded switch. The site reads the datasets above.
+- The monitoring drill replays the loaded E6 series and rollback record. It makes
+  no new data.
 - Backtick opens the console: `help`, `runs`, `open <run>`, `verify chain <run>`,
   `gate <patch> --explain`, `firewall <patch>`, `ring <component>`, `results`,
   `provenance`, `status`.

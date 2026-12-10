@@ -17,6 +17,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
   const runsData = useRuns();
   const patchesData = usePatches();
   const { attacks } = useAttacks();
@@ -54,16 +55,21 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return items.slice(0, 9);
-    return items
-      .filter((i) => `${i.label} ${i.group} ${i.hint ?? ''} ${i.to}`.toLowerCase().includes(q))
-      .slice(0, 12);
+    if (!q) return items;
+    return items.filter((i) => `${i.label} ${i.group} ${i.hint ?? ''} ${i.to}`.toLowerCase().includes(q));
   }, [items, query]);
+
+  const go = (to: string) => {
+    onClose();
+    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+    navigate(to);
+  };
 
   useEffect(() => {
     if (open) {
       setQuery('');
       setActive(0);
+      if (listRef.current) listRef.current.scrollTop = 0;
       const t = window.setTimeout(() => inputRef.current?.focus(), 20);
       return () => window.clearTimeout(t);
     }
@@ -91,8 +97,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
       }
       if (e.key === 'Enter' && filtered[active]) {
         e.preventDefault();
-        navigate(filtered[active].to);
-        onClose();
+        go(filtered[active].to);
       }
     };
     window.addEventListener('keydown', onKey);
@@ -134,7 +139,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
           />
           <kbd className="rounded-[2px] border border-rule px-1.5 py-[1px] font-mono text-[9.5px] text-ink3">esc</kbd>
         </div>
-        <div className="max-h-[52vh] overflow-y-auto py-1.5">
+        <div ref={listRef} className="max-h-[52vh] overflow-y-auto py-1.5">
           {filtered.length === 0 && (
             <div className="px-3.5 py-6 text-center font-mono text-[11.5px] text-ink3">no matches</div>
           )}
@@ -149,10 +154,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
                     key={item.id}
                     type="button"
                     onMouseEnter={() => setActive(index)}
-                    onClick={() => {
-                      navigate(item.to);
-                      onClose();
-                    }}
+                    onClick={() => go(item.to)}
                     className={`flex w-full items-center justify-between gap-4 px-3.5 py-[7px] text-left transition-colors duration-150 ${
                       isActive ? 'bg-[#F1E9DA]' : 'bg-transparent'
                     }`}

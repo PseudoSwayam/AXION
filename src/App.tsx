@@ -1,5 +1,5 @@
 import { Route, Routes, useLocation } from 'react-router-dom';
-import { useEffect } from 'react';
+import { useEffect, useLayoutEffect } from 'react';
 import { hydrateDatasets } from './data/store';
 import { Layout } from './components/Layout';
 import { ModeProvider } from './state/mode';
@@ -24,9 +24,19 @@ import NotFound from './pages/NotFound';
 
 function ScrollToTop() {
   const { pathname } = useLocation();
+
+  // The browser must not restore the old scroll position on its own.
   useEffect(() => {
-    window.scrollTo({ top: 0, behavior: 'auto' });
+    if ('scrollRestoration' in window.history) window.history.scrollRestoration = 'manual';
+  }, []);
+
+  // Runs before the browser paints, so the new page never shows the old scroll.
+  useLayoutEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+    document.documentElement.scrollTop = 0;
+    document.body.scrollTop = 0;
   }, [pathname]);
+
   return null;
 }
 
