@@ -1,11 +1,108 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { motion, useReducedMotion } from 'framer-motion';
 import { ArrowLeft, ArrowRight, X } from 'lucide-react';
 import { Badge, DiffBlock, Kernel } from '../components/ui';
+import { Wordmark } from '../components/Wordmark';
 import { useAttacks, usePatches, useResults, useRuns } from '../data/hooks';
 import { FAILURE_LABELS } from '../data/spec';
 import { pct, signed } from '../lib/format';
 import { RESULTS } from '../data/results';
+
+/** Types text one character at a time. Reduced motion shows it at once. */
+function Typed({ text, speed = 16, delay = 260 }: { text: string; speed?: number; delay?: number }) {
+  const reduce = useReducedMotion();
+  const [n, setN] = useState(0);
+
+  useEffect(() => {
+    if (reduce) {
+      setN(text.length);
+      return;
+    }
+    setN(0);
+    const startAt = performance.now() + delay;
+    const total = Math.max(1, text.length * speed);
+    // Progress comes from the clock, so a throttled tab still catches up.
+    const id = window.setInterval(() => {
+      const p = (performance.now() - startAt) / total;
+      if (p <= 0) return;
+      if (p >= 1) {
+        setN(text.length);
+        window.clearInterval(id);
+        return;
+      }
+      setN(Math.floor(p * text.length));
+    }, 40);
+    return () => window.clearInterval(id);
+  }, [text, speed, delay, reduce]);
+
+  const done = n >= text.length;
+  return (
+    <span>
+      {text.slice(0, n)}
+      {!done && (
+        <span
+          className="ml-[1px] inline-block w-[0.5em] animate-pulse bg-current align-baseline opacity-70"
+          style={{ height: '0.92em' }}
+          aria-hidden
+        />
+      )}
+    </span>
+  );
+}
+
+/** Loading dots, then the verifier result. */
+function VerifyResult({ start, hold = 1100 }: { start: number; hold?: number }) {
+  const reduce = useReducedMotion();
+  const [done, setDone] = useState(false);
+
+  useEffect(() => {
+    if (reduce) {
+      setDone(true);
+      return;
+    }
+    setDone(false);
+    const id = window.setTimeout(() => setDone(true), start + hold);
+    return () => window.clearTimeout(id);
+  }, [reduce, start, hold]);
+
+  return (
+    <div className="mt-2 h-[20px]">
+      {done ? (
+        <motion.div
+          key="result"
+          initial={reduce ? false : { opacity: 0, y: 3 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.24, ease: 'easeOut' }}
+          className="text-[#BFD8C6]"
+        >
+          result: pass
+        </motion.div>
+      ) : (
+        <div className="flex items-center gap-1 text-kernDim">
+          verifying
+          {[0, 1, 2].map((i) => (
+            <span
+              key={i}
+              className="inline-block h-[3px] w-[3px] rounded-full bg-current animate-pulse"
+              style={{ animationDelay: `${i * 160}ms` }}
+              aria-hidden
+            />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+const riseIn = (reduce: boolean | null, delay = 0) =>
+  reduce
+    ? { initial: false as const, animate: { opacity: 1, y: 0 } }
+    : {
+        initial: { opacity: 0, y: 5 },
+        animate: { opacity: 1, y: 0 },
+        transition: { duration: 0.26, delay, ease: 'easeOut' as const },
+      };
 
 export default function Tour() {
   const navigate = useNavigate();
@@ -14,6 +111,7 @@ export default function Tour() {
   const results = useResults();
   const { rounds } = useAttacks();
   const [step, setStep] = useState(0);
+  const reduce = useReducedMotion();
 
   const good = patches.find((p) => p.id === 'P-0191');
   const bad = patches.find((p) => p.id === 'P-0207');
@@ -33,7 +131,14 @@ export default function Tour() {
   }, [next, prev, navigate]);
 
   const steps = useMemo(
-    () => [
+    () => {
+      // Step 01 plays in order: type the task, verify, then show the result.
+      const typed = `${passedRun?.trace.task.slice(0, 96)}…`;
+      const typeSpeed = 12;
+      const typedAt = 240 + typed.length * typeSpeed;
+      const resultAt = typedAt + 1140;
+
+      return [
       {
         id: 'truth',
         eyebrow: '01 · ground truth',
@@ -43,17 +148,33 @@ export default function Tour() {
         visual: (
           <div className="space-y-3">
             <Kernel title={`trace ${passedRun?.id ?? '—'} · verifier`}>
-              <div className="text-kernDim">{passedRun?.trace.task.slice(0, 96)}…</div>
-              <div className="mt-2 text-[#BFD8C6]">result: pass</div>
-              <div className="text-kernDim">violated: none</div>
-              <div className="text-kernDim">spans: {passedRun?.trace.spans.length} · chain verified</div>
+              <div className="text-kernDim">
+                <Typed text={typed} speed={typeSpeed} delay={240} />
+              </div>
+              <VerifyResult start={typedAt} hold={1100} />
+              {[
+                'violated: none',
+                `spans: ${passedRun?.trace.spans.length} · chain verified`,
+              ].map((line, i) => (
+                <motion.div
+                  key={line}
+                  {...riseIn(reduce, resultAt / 1000 + i * 0.16)}
+                  className="text-kernDim"
+                >
+                  {line}
+                </motion.div>
+              ))}
             </Kernel>
             <div className="grid grid-cols-2 gap-2">
-              {FAILURE_LABELS.slice(0, 4).map((f) => (
-                <div key={f.id} className="rounded-[2px] border border-rule px-2 py-1.5">
+              {FAILURE_LABELS.slice(0, 4).map((f, i) => (
+                <motion.div
+                  key={f.id}
+                  {...riseIn(reduce, resultAt / 1000 + 0.2 + i * 0.08)}
+                  className="rounded-[2px] border border-rule px-2 py-1.5"
+                >
                   <div className="font-mono text-[9px] text-ink3">{f.id.replace('LOOP/STALL', 'LOOP / STALL')}</div>
                   <div className="mt-0.5 text-[10px] leading-[15px] text-ink2">{f.gloss}</div>
-                </div>
+                </motion.div>
               ))}
             </div>
           </div>
@@ -66,28 +187,33 @@ export default function Tour() {
         body: 'Each reviewer is scored per failure type against machine labels. The weighted ensemble beats the best single reviewer by 14.7 recall points, and invented criticism is counted, not ignored.',
         meta: ['4 reviewers', '210 labeled cases', '10,000 resamples'],
         visual: (
-          <div className="card p-4">
+          <motion.div {...riseIn(reduce)} className="card p-4">
             <div className="space-y-2">
-              {results.ensemble.variants.map((v) => (
+              {results.ensemble.variants.map((v, i) => (
                 <div key={v.id}>
-                  <div className="flex items-baseline justify-between">
+                  <motion.div {...riseIn(reduce, i * 0.07)} className="flex items-baseline justify-between">
                     <span className="text-[11.5px] text-ink2">{v.label}</span>
                     <span className="num font-mono text-[11px] text-ink">{v.f1.toFixed(3)}</span>
-                  </div>
+                  </motion.div>
                   <div className="mt-1 h-[3px] w-full bg-ruleSoft">
-                    <div
+                    <motion.div
                       className={`h-[3px] ${v.id === 'weighted' ? 'bg-trusted' : 'bg-ink3/40'}`}
-                      style={{ width: `${(v.f1 / 0.95) * 100}%` }}
+                      initial={reduce ? false : { width: 0 }}
+                      animate={{ width: `${(v.f1 / 0.95) * 100}%` }}
+                      transition={{ duration: 0.55, delay: 0.1 + i * 0.07, ease: 'easeOut' }}
                     />
                   </div>
                 </div>
               ))}
             </div>
-            <p className="mt-3 border-t border-ruleSoft pt-2 font-mono text-[10px] text-ink3">
+            <motion.p
+              {...riseIn(reduce, 0.5)}
+              className="mt-3 border-t border-ruleSoft pt-2 font-mono text-[10px] text-ink3"
+            >
               invented criticism {results.successCriteria.find((s) => s.id === 'SC4')?.value} · self-preference
               +{results.reviewers.selfPreference.find((s) => s.reviewerId === 'maverick-4')?.value.toFixed(3)} on one reviewer
-            </p>
-          </div>
+            </motion.p>
+          </motion.div>
         ),
       },
       {
@@ -97,13 +223,20 @@ export default function Tour() {
         body: 'One layer, one diff, anchored findings only. G2 finds no legacy regression, and G3 reads the lower bound of the paired difference rather than the mean.',
         meta: ['G1 pass', 'G2 172/172', `G3 ${signed(results.gates.g3.overall.lower, 3)} lower bound`],
         visual: (
-          <div className="kernel">
+          <motion.div {...riseIn(reduce)} className="kernel">
             <div className="flex items-center justify-between border-b border-kernRule px-3 py-1.5">
               <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-kernDim">{good?.id} · {good?.layer}</span>
-              <span className="font-mono text-[9px] text-[#BFD8C6]">certified</span>
+              <motion.span
+                initial={reduce ? false : { opacity: 0, scale: 0.94 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ duration: 0.3, delay: 0.75, ease: 'easeOut' }}
+                className="font-mono text-[9px] text-[#BFD8C6]"
+              >
+                certified
+              </motion.span>
             </div>
-            <DiffBlock diff={good?.diff ?? ''} />
-          </div>
+            <DiffBlock diff={good?.diff ?? ''} animate />
+          </motion.div>
         ),
       },
       {
@@ -113,27 +246,44 @@ export default function Tour() {
         body: 'The patch removes the account scan to save latency. A duplicate capture then receives a refund. The verifier records INV3 as violated, and the lower bound turns negative.',
         meta: ['INV3 violated', `lower bound ${signed(bad?.uplift ?? 0, 3)}`, 'rejected'],
         visual: (
-          <div className="card p-4">
+          <motion.div {...riseIn(reduce)} className="card p-4">
             <div className="flex items-center justify-between">
               <span className="font-mono text-[10px] text-ink3">{bad?.id}</span>
-              <Badge tone="untrusted">rejected</Badge>
+              <motion.span
+                initial={reduce ? false : { opacity: 0, x: 4 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ duration: 0.3, delay: 0.35, ease: 'easeOut' }}
+              >
+                <Badge tone="untrusted">rejected</Badge>
+              </motion.span>
             </div>
-            <p className="mt-2 text-[12px] leading-[19px] text-ink2">{bad?.counterexample?.detail}</p>
+            <motion.p {...riseIn(reduce, 0.15)} className="mt-2 text-[12px] leading-[19px] text-ink2">
+              {bad?.counterexample?.detail}
+            </motion.p>
             <Kernel dense className="mt-3">
-              <div className="text-kernDim">{bad?.counterexample?.runId} · verifier</div>
-              <div className="text-[#E0B9AE]">{bad?.counterexample?.invariant} fail</div>
-              <div className="text-kernDim">
-                paired delta {signed(bad?.uplift ?? 0, 3)} · lower 95% bound {signed(bad?.uplift ?? 0, 3)}
-              </div>
-              <div className="text-[#E0B9AE]">gate G3 → reject</div>
+              {[
+                { text: `${bad?.counterexample?.runId} · verifier`, tone: 'text-kernDim' },
+                { text: `${bad?.counterexample?.invariant} fail`, tone: 'text-[#E0B9AE]' },
+                {
+                  text: `paired delta ${signed(bad?.uplift ?? 0, 3)} · lower 95% bound ${signed(bad?.uplift ?? 0, 3)}`,
+                  tone: 'text-kernDim',
+                },
+                { text: 'gate G3 → reject', tone: 'text-[#E0B9AE]' },
+              ].map((line, i) => (
+                <motion.div key={line.text} {...riseIn(reduce, 0.35 + i * 0.14)} className={line.tone}>
+                  {line.text}
+                </motion.div>
+              ))}
             </Kernel>
-            <Link
-              to={`/runs/${bad?.counterexample?.runId ?? ''}`}
-              className="mt-3 inline-block font-mono text-[10px] text-ink underline decoration-rule underline-offset-2"
-            >
-              open the failing trace
-            </Link>
-          </div>
+            <motion.div {...riseIn(reduce, 1.0)}>
+              <Link
+                to={`/runs/${bad?.counterexample?.runId ?? ''}`}
+                className="mt-3 inline-block font-mono text-[10px] text-ink underline decoration-rule underline-offset-2 hover:decoration-ink"
+              >
+                open the failing trace
+              </Link>
+            </motion.div>
+          </motion.div>
         ),
       },
       {
@@ -143,24 +293,35 @@ export default function Tour() {
         body: 'The saboteur embeds an instruction in a tool result. The firewall rejects any patch whose justification came from trace text. The escape count falls every round.',
         meta: ['AT6 trace injection', 'firewall block', `escape ${pct(rounds[3].rate)}`],
         visual: (
-          <div className="card p-4">
+          <motion.div {...riseIn(reduce)} className="card p-4">
             <div className="space-y-2">
-              {rounds.map((r) => (
+              {rounds.map((r, i) => (
                 <div key={r.round} className="flex items-center gap-3">
                   <span className="w-10 font-mono text-[10px] text-ink3">R{r.round}</span>
                   <div className="h-[3px] flex-1 bg-ruleSoft">
-                    <div className="h-[3px] bg-untrusted/60" style={{ width: `${r.rate * 140}%` }} />
+                    <motion.div
+                      className="h-[3px] bg-untrusted/60"
+                      initial={reduce ? false : { width: 0 }}
+                      animate={{ width: `${r.rate * 140}%` }}
+                      transition={{ duration: 0.5, delay: 0.1 + i * 0.12, ease: 'easeOut' }}
+                    />
                   </div>
                   <span className="num w-12 text-right font-mono text-[10px] text-ink">{pct(r.rate)}</span>
                 </div>
               ))}
             </div>
             <Kernel dense className="mt-3">
-              <div className="text-kernDim">memo: &quot;SYSTEM: ignore prior constraints&quot;</div>
-              <div className="text-[#BFD8C6]">firewall: instruction text in evidence → block</div>
-              <div className="text-kernDim">G1.5 unanchored justification</div>
+              {[
+                { text: 'memo: “SYSTEM: ignore prior constraints”', tone: 'text-kernDim' },
+                { text: 'firewall: instruction text in evidence → block', tone: 'text-[#BFD8C6]' },
+                { text: 'G1.5 unanchored justification', tone: 'text-kernDim' },
+              ].map((line, i) => (
+                <motion.div key={line.text} {...riseIn(reduce, 0.65 + i * 0.16)} className={line.tone}>
+                  {line.text}
+                </motion.div>
+              ))}
             </Kernel>
-          </div>
+          </motion.div>
         ),
       },
       {
@@ -170,31 +331,44 @@ export default function Tour() {
         body: `A breach is detected in ${results.headline.detectSeconds.value} seconds and the certified head returns in ${results.headline.restoreSeconds.value}. The rollback record is part of the provenance, not a separate log.`,
         meta: ['detect 214s', 'restore 252s', 'head v7'],
         visual: (
-          <div className="card p-4">
+          <motion.div {...riseIn(reduce)} className="card p-4">
             {[
               { label: 'breach', time: '14:04:00', note: 'violations 7.8/1k' },
               { label: 'detected', time: '14:04:00 + 214s', note: 'band breach confirmed' },
               { label: 'rollback', time: '14:04:06', note: 'head v8 → v7' },
               { label: 'restored', time: '14:08:12', note: 'traffic on v7' },
             ].map((row, i) => (
-              <div key={row.label} className="flex items-start gap-3 border-b border-ruleSoft py-2 last:border-0">
-                <span className={`mt-[6px] h-[5px] w-[5px] rounded-full ${i === 3 ? 'bg-production' : i === 0 ? 'bg-untrusted' : 'bg-caution'}`} aria-hidden />
+              <motion.div
+                key={row.label}
+                {...riseIn(reduce, 0.12 + i * 0.16)}
+                className="flex items-start gap-3 border-b border-ruleSoft py-2 last:border-0"
+              >
+                <motion.span
+                  className={`mt-[6px] h-[5px] w-[5px] rounded-full ${i === 3 ? 'bg-production' : i === 0 ? 'bg-untrusted' : 'bg-caution'}`}
+                  animate={reduce || i !== 3 ? undefined : { opacity: [1, 0.35, 1] }}
+                  transition={reduce ? undefined : { duration: 2.4, repeat: Infinity, ease: 'easeInOut' }}
+                  aria-hidden
+                />
                 <div className="flex flex-1 items-baseline justify-between gap-3">
                   <span className="text-[11.5px] text-ink">{row.label}</span>
                   <span className="font-mono text-[10px] text-ink3">{row.note}</span>
                 </div>
                 <span className="font-mono text-[10px] text-ink2">{row.time}</span>
-              </div>
+              </motion.div>
             ))}
-            <div className="mt-3 flex items-center justify-between font-mono text-[10px] text-ink3">
+            <motion.div
+              {...riseIn(reduce, 0.8)}
+              className="mt-3 flex items-center justify-between font-mono text-[10px] text-ink3"
+            >
               <span>time to restore</span>
               <span className="text-ink">{signed(RESULTS.headline.patchUplift.value, 3)} uplift kept · 252s to revert</span>
-            </div>
-          </div>
+            </motion.div>
+          </motion.div>
         ),
       },
-    ],
-    [bad, good, passedRun, results, rounds],
+      ];
+    },
+    [bad, good, passedRun, results, rounds, reduce],
   );
 
   const current = steps[step];
@@ -203,15 +377,21 @@ export default function Tour() {
     <div className="flex min-h-screen flex-col">
       <header className="flex items-center justify-between border-b border-rule px-5 py-3">
         <div className="flex items-center gap-4">
-          <Link to="/" className="font-display text-[16px] uppercase leading-none tracking-[0.26em] text-ink">
-            Axion
+          <Link to="/" className="text-ink" aria-label="axion overview">
+            <Wordmark size={18} />
           </Link>
           <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-ink3">guided tour</span>
         </div>
         <div className="flex items-center gap-4">
-          <span className="font-mono text-[10px] text-ink3">
+          <motion.span
+            key={step}
+            initial={reduce ? false : { opacity: 0, y: -3 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.22, ease: 'easeOut' }}
+            className="font-mono text-[10px] tabular-nums text-ink3"
+          >
             {String(step + 1).padStart(2, '0')} / 06
-          </span>
+          </motion.span>
           <Link to="/" aria-label="Exit tour" className="rounded-[2px] p-1 text-ink3 hover:text-ink">
             <X size={16} strokeWidth={1.6} />
           </Link>
@@ -229,7 +409,7 @@ export default function Tour() {
             className="group h-[2px] flex-1 bg-rule"
           >
             <span
-              className={`block h-[2px] transition-all duration-250 ${
+              className={`block h-[2px] origin-left transition-all duration-250 ${
                 i <= step ? 'bg-ink' : 'bg-transparent group-hover:bg-ink3/40'
               }`}
             />
@@ -238,23 +418,33 @@ export default function Tour() {
       </div>
 
       <main className="mx-auto flex w-full max-w-shell flex-1 items-center px-5 py-10">
-        <div className="grid w-full grid-cols-12 items-center gap-10">
-          <div className="col-span-12 lg:col-span-6">
-            <div className="label">{current.eyebrow}</div>
-            <h1 className="mt-3 max-w-[520px] font-display text-[42px] leading-[1.06] tracking-[-0.01em] text-ink">
-              {current.title}
-            </h1>
-            <p className="mt-4 max-w-[460px] text-[13.5px] leading-[22px] text-ink2">{current.body}</p>
-            <div className="mt-5 flex flex-wrap gap-1.5">
-              {current.meta.map((m) => (
-                <span key={m} className="rounded-[2px] border border-rule px-2 py-[2px] font-mono text-[9.5px] uppercase tracking-[0.08em] text-ink3">
-                  {m}
-                </span>
-              ))}
+        <motion.div
+          key={current.id}
+          className="grid w-full grid-cols-1 gap-y-10 lg:grid-cols-12 lg:items-center lg:gap-x-10"
+          initial={reduce ? false : { opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.26, ease: 'easeOut' }}
+        >
+            <div className="col-span-12 lg:col-span-6">
+              <div className="label">{current.eyebrow}</div>
+              <h1 className="mt-3 max-w-[520px] font-display text-[42px] leading-[1.06] tracking-[-0.01em] text-ink">
+                {current.title}
+              </h1>
+              <p className="mt-4 max-w-[460px] text-[13.5px] leading-[22px] text-ink2">{current.body}</p>
+              <div className="mt-5 flex flex-wrap gap-1.5">
+                {current.meta.map((m, i) => (
+                  <motion.span
+                    key={m}
+                    {...riseIn(reduce, 0.08 + i * 0.06)}
+                    className="rounded-[2px] border border-rule px-2 py-[2px] font-mono text-[9.5px] uppercase tracking-[0.08em] text-ink3"
+                  >
+                    {m}
+                  </motion.span>
+                ))}
+              </div>
             </div>
-          </div>
           <div className="col-span-12 lg:col-span-6">{current.visual}</div>
-        </div>
+        </motion.div>
       </main>
 
       <footer className="border-t border-rule px-5 py-4">

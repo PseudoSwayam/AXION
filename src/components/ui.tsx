@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Check, Copy, Minus } from 'lucide-react';
 import { useState } from 'react';
+import { motion, useReducedMotion } from 'framer-motion';
 
 export function PageHeader({
   eyebrow,
@@ -188,15 +189,20 @@ export function Kernel({
   );
 }
 
-export function DiffBlock({ diff }: { diff: string }) {
+export function DiffBlock({ diff, animate = false }: { diff: string; animate?: boolean }) {
+  const reduce = useReducedMotion();
+  const stagger = animate && !reduce;
   return (
     <pre className="overflow-x-auto p-3 font-mono text-[12px] leading-[19px]">
       {diff.split('\n').map((line, i) => {
         const added = line.startsWith('+');
         const removed = line.startsWith('-');
         return (
-          <div
+          <motion.div
             key={i}
+            initial={stagger ? { opacity: 0, x: -4 } : false}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.22, delay: stagger ? i * 0.05 : 0, ease: 'easeOut' }}
             className={
               added
                 ? 'bg-production/15 pl-2 text-[#BFD8C6]'
@@ -208,7 +214,7 @@ export function DiffBlock({ diff }: { diff: string }) {
             }
           >
             {line || ' '}
-          </div>
+          </motion.div>
         );
       })}
     </pre>
