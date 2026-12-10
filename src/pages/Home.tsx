@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { motion, useReducedMotion } from 'framer-motion';
 import { ArrowRight } from 'lucide-react';
 import { LoopMark } from '../components/LoopMark';
+import { Wordmark } from '../components/Wordmark';
 import { Badge, Metric, Mono, Preliminary, SectionTitle } from '../components/ui';
 import { useResults, usePatches, useRuns } from '../data/hooks';
 import { FAILURE_LABELS, INVARIANTS } from '../data/spec';
@@ -40,15 +41,16 @@ export default function Home() {
             <span className="h-px w-8 bg-rule" aria-hidden />
             <span className="label">payments operations</span>
           </div>
-          <h1 className="font-display text-[64px] leading-[0.94] tracking-[-0.02em] text-ink sm:text-[78px]">
-            AXION
+          <h1 className="text-ink">
+            <Wordmark className="text-[54px] leading-none sm:text-[68px]" />
           </h1>
           <p className="mt-4 max-w-[430px] font-display text-[27px] leading-[1.18] text-ink">
             Improve Continuously, Regress Never.
           </p>
           <p className="mt-3 max-w-[420px] text-[14px] leading-[22px] text-ink2">
-            Reviewers are measured, never trusted. AXION scores AI reviewers against machine-made
-            ground truth, then ships only the improvements that survive every gate.
+            Reviewers are measured, never trusted. <Wordmark size={15} /> scores AI reviewers
+            against machine-made ground truth, then ships only the improvements that survive every
+            gate.
           </p>
           <div className="mt-8 flex flex-wrap items-center gap-2.5">
             <Link

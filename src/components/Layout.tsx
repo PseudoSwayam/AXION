@@ -9,15 +9,16 @@ import { verifySpans } from '../lib/sha256';
 import { CommandPalette } from './CommandPalette';
 import { Console } from './Console';
 import { RunLedger } from './RunLedger';
+import { Wordmark } from './Wordmark';
 
-function Wordmark() {
+function BrandLink() {
   return (
     <Link
       to="/"
-      aria-label="AXION overview"
-      className="shrink-0 font-display text-[17px] uppercase leading-none tracking-[0.26em] text-ink"
+      aria-label="axion overview"
+      className="group shrink-0 leading-none text-ink"
     >
-      Axion
+      <Wordmark size={21} />
     </Link>
   );
 }
@@ -170,7 +171,7 @@ export function Layout() {
       </a>
       <header className="sticky top-0 z-40 border-b border-rule bg-[#FDFBF7]/92 backdrop-blur-[6px]">
         <div className="mx-auto flex h-12 max-w-shell items-center gap-4 px-5">
-          <Wordmark />
+          <BrandLink />
           <div className="ml-auto flex items-center gap-2.5">
             <ProvenanceChip />
             <button
@@ -256,8 +257,9 @@ export function Layout() {
             hash chain {chain} · {runs.length} traces
           </span>
           <RunLedger compact />
-          <span>
-            {BRAND.name} {BRAND.version} ·{' '}
+          <span className="flex items-center gap-1.5">
+            <Wordmark size={13} />
+            <span>{BRAND.version} ·</span>{' '}
             <Link to="/provenance" className="underline decoration-rule underline-offset-2 hover:text-ink2">
               provenance
             </Link>

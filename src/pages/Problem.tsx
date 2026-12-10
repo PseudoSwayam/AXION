@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { ArrowRight, MoveRight } from 'lucide-react';
 import { Badge, Metric, PageHeader, SectionTitle } from '../components/ui';
+import { Wordmark } from '../components/Wordmark';
 import { FAILURE_LABELS } from '../data/spec';
 import { RESULTS } from '../data/results';
 import { pct, signed } from '../lib/format';
@@ -58,7 +59,13 @@ export default function Problem() {
       <PageHeader
         eyebrow="The problem"
         title="A model that grades a model grades its own reflection."
-        lede="Reviewer verdicts are useful signals and unreliable judges. AXION uses them as evidence only after it knows how wrong each reviewer is, and only where a machine-verifiable fact can settle the claim."
+        lede={
+          <>
+            Reviewer verdicts are useful signals and unreliable judges. <Wordmark size={15} /> uses
+            them as evidence only after it knows how wrong each reviewer is, and only where a
+            machine-verifiable fact can settle the claim.
+          </>
+        }
       />
 
       <div className="grid grid-cols-1 gap-px border border-rule bg-rule sm:grid-cols-2">

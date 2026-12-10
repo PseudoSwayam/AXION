@@ -73,6 +73,76 @@
     font-feature-settings: 'tnum' 1;
   }
 
+  /* Wordmark: Fraunces with the soft, wonk axes, then hand-adjusted letters. */
+  .wordmark {
+    display: inline-flex;
+    align-items: baseline;
+    font-family: 'Fraunces', 'Instrument Serif', Georgia, serif;
+    font-optical-sizing: auto;
+    font-variation-settings: 'wght' 560, 'SOFT' 100, 'WONK' 1;
+    letter-spacing: -0.008em;
+    line-height: 1;
+    white-space: nowrap;
+    text-transform: lowercase;
+  }
+
+  .wordmark .wm-a {
+    display: inline-block;
+    transform: rotate(-1.6deg) translateY(0.006em);
+    margin-right: -0.012em;
+  }
+
+  .wordmark .wm-x {
+    display: inline-block;
+    transform: rotate(0.9deg) translateY(-0.004em);
+    margin-right: -0.02em;
+  }
+
+  .wordmark .wm-i {
+    position: relative;
+    display: inline-block;
+    margin-right: 0.012em;
+  }
+
+  /* Hand-placed dot: round, a touch larger than the font's, sat on the stem. */
+  .wordmark .wm-i-dot {
+    position: absolute;
+    left: 50%;
+    bottom: 0.5em;
+    width: 0.115em;
+    height: 0.115em;
+    margin-left: -0.0575em;
+    border-radius: 999px;
+    background: currentColor;
+  }
+
+  .wordmark .wm-o {
+    display: inline-block;
+    transform: translateY(-0.004em);
+    margin-right: 0.014em;
+  }
+
+  .wordmark .wm-n {
+    display: inline-block;
+    transform: rotate(-0.5deg);
+    margin-right: 0.01em;
+  }
+
+  /* The full stop is drawn: a small circle, muted so the name leads. */
+  .wordmark .wm-stop {
+    display: inline-block;
+    width: 0.125em;
+    height: 0.125em;
+    border-radius: 999px;
+    background: var(--ink2);
+    transform: translateY(-0.018em);
+    transition: background-color 150ms ease;
+  }
+
+  .group:hover .wordmark .wm-stop {
+    background: var(--ink);
+  }
+
   .kernel {
     @apply rounded-[3px] border border-kernRule bg-kernel text-kernText;
     font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;

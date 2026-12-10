@@ -10,7 +10,7 @@ export function PageHeader({
 }: {
   eyebrow?: string;
   title: string;
-  lede?: string;
+  lede?: ReactNode;
   actions?: ReactNode;
 }) {
   return (
